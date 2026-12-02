@@ -1,3 +1,6 @@
+// Soldering Countdown Timer - Arduino UNO/Nano, 16x4 I2C LCD, relay, passive buzzer
+// Last updated: 02/12/2026
+
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
 
@@ -29,37 +32,32 @@ bool ledState = false;
 long lastShown = -1;
 
 // ===== NOTES =====
-#define NOTE_A5  880
-#define NOTE_F5  698
+#define NOTE_B5  988
+#define NOTE_G5  784
 #define NOTE_C6  1047
+#define NOTE_D6  1175
 #define NOTE_E6  1319
 #define NOTE_F6  1397
-#define NOTE_GS5 831
+#define NOTE_G6  1568
 
-// ===== IMPERIAL MARCH =====
-const int melodyLength = 18;
+// ===== FINAL MELODY (original short, cheerful chime) =====
+const int melodyLength = 10;
 const int melody[melodyLength] = {
-  NOTE_A5, NOTE_A5, NOTE_A5,
-  NOTE_F5, NOTE_C6, NOTE_A5,
-  NOTE_F5, NOTE_C6, NOTE_A5,
-  NOTE_E6, NOTE_E6, NOTE_E6,
-  NOTE_F6, NOTE_C6, NOTE_GS5,
-  NOTE_F5, NOTE_C6, NOTE_A5
+  NOTE_G5, NOTE_C6, NOTE_E6, NOTE_G6,
+  NOTE_E6, NOTE_G6,
+  NOTE_F6, NOTE_D6, NOTE_B5, NOTE_C6
 };
 
 const int noteDurations[melodyLength] = {
-  420, 420, 420,
-  300, 120, 420,
-  300, 120, 560,
-  420, 420, 420,
-  300, 120, 420,
-  300, 120, 560
+  180, 180, 180, 420,
+  180, 520,
+  180, 180, 180, 600
 };
 
 const int noteGapMs = 35;
 
-// Total melody length = sum of notes (6160 ms) + 18 gaps of 35 ms (630 ms)
-const long MELODY_TOTAL_MS = 6790;
+// Total final melody length = sum of notes (2800 ms) + 10 gaps of 35 ms (350 ms)
+const long MELODY_TOTAL_MS = 3150;
 
 void setup() {
   pinMode(startBtn, INPUT_PULLUP);
@@ -122,7 +120,7 @@ void loop() {
   // NB: it does not depend on finalPhase (which starts at 15 s), otherwise it would never play
   if (running && timeLeft == 30 && !melodyPlayed) {
     melodyPlayed = true;
-    playImperialMarch();   // plays only once
+    playFinalMelody();   // final melody, plays only once
     lastSecondMillis = millis();   // avoids a burst of catch-up ticks after the melody delay
     timeLeft -= (long)((MELODY_TOTAL_MS + 500) / 1000);
     if (timeLeft < 0) timeLeft = 0;
@@ -238,7 +236,7 @@ void showEnd() {
   lcd.setCursor(0,3); lcd.print("Press START     ");
 }
 
-void playImperialMarch() {
+void playFinalMelody() {
   for (int i = 0; i < melodyLength; i++) {
     if (timeLeft <= 0) return;
     tone(buzzer, melody[i], noteDurations[i]);
